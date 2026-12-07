@@ -1,5 +1,11 @@
 AddonId: PlayniteBoot_71b5c099-3c25-4fe7-b26f-1262c7f0e138
 Packages:
+  - Version: 0.8.2
+    RequiredApiVersion: 6.16.0
+    ReleaseDate: 2026-12-07
+    PackageUrl: https://github.com/VirtualGIT20/Playnite-Boot-Screen/releases/download/v0.8.2/Playnite-Boot-Screen-v0.8.2.pext
+    Changelog:
+      - Skip the Desktop-to-Fullscreen switch cover when a Playnite Boot Screen launcher is already active, removing the black flash with a visible cursor seen when PBS starts from a Standalone shortcut while Playnite Desktop is open and minimized.
   - Version: 0.8.1
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-09-16

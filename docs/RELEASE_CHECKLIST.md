@@ -1,4 +1,4 @@
-# Release checklist — 0.8.1
+# Release checklist — 0.8.2
 
 ## Code and behavior
 
@@ -10,6 +10,7 @@
 - [ ] Playnite's built-in Desktop → Fullscreen command shows the configured boot screen when the new option is enabled.
 - [ ] Fullscreen → Desktop → Fullscreen can be repeated and the boot transition still works.
 - [ ] Disabling the Desktop → Fullscreen option leaves Playnite's native switch untouched.
+- [ ] With a Playnite Boot Screen launcher already active, Desktop → Fullscreen does not create a second black cover.
 - [ ] Normal Playnite Desktop exit does not trigger the switch overlay.
 - [ ] Ready, Wait, and Loop video-end behaviors each complete with the expected readiness/end semantics.
 - [ ] A video that ends before Playnite is ready holds its final frame instead of revealing Playnite early.
@@ -50,7 +51,7 @@
 
 ## Packaging
 
-- [ ] `scripts/verify-release.ps1 -Version 0.8.1` succeeds.
+- [ ] `scripts/verify-release.ps1 -Version 0.8.2` succeeds.
 - [ ] `scripts/pack.ps1 -Configuration Release` creates exactly one expected `.pext`.
 - [ ] Build output and `.pext` both contain `RuntimeTemplate\SwitchBootstrap.ps1`.
 - [ ] Build output and `.pext` both contain `RuntimeTemplate\PlayniteBoot.ico`.
@@ -66,12 +67,12 @@
 - [ ] Repository description, topics, and license are set.
 - [ ] Private vulnerability reporting is enabled.
 - [ ] CI workflow succeeds.
-- [ ] Tag `v0.8.1` creates a release with `.pext` and checksum.
-- [ ] Release notes highlight Quick Setup, shortcut icon choices, topology-aware Switch readiness, and the MediaFailed fallback.
+- [ ] Tag `v0.8.2` creates a release with `.pext` and checksum.
+- [ ] Release notes highlight the duplicate-switch-cover fix for Standalone launches with Playnite Desktop open and minimized.
 
 ## Playnite add-on database
 
 - [ ] GitHub release asset URL is live.
 - [ ] `distribution/installer.yaml` verifies with Toolbox.
 - [ ] `distribution/addon.yaml` verifies with Toolbox.
-- [ ] Published store entry resolves `distribution/installer.yaml` and exposes version `0.8.1`; no database pull request is needed unless central metadata changes.
+- [ ] Published store entry resolves `distribution/installer.yaml` and exposes version `0.8.2`; no database pull request is needed unless central metadata changes.

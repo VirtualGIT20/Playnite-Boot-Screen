@@ -90,6 +90,18 @@ namespace PlayniteBoot.Services
                 return;
             }
 
+            // A Standalone runtime (or an already armed Switch runtime) holds the
+            // launcher mutex for the whole life of its boot overlay. Starting
+            // SwitchBootstrap as well would briefly place a second black TopMost
+            // window above the running video before the Switch runtime notices
+            // the same mutex and exits. Skip the redundant cover and let the
+            // active launcher track Fullscreen.
+            if (IsLauncherActive())
+            {
+                logger.Info(PlayniteBootPlugin.ProductName + " skipped the Desktop-to-Fullscreen switch cover because another Playnite Boot Screen launcher is already active.");
+                return;
+            }
+
             TryArmSwitchCover(Process.GetCurrentProcess().Id, DateTime.UtcNow);
         }
 
@@ -134,6 +146,52 @@ namespace PlayniteBoot.Services
                 var hashBytes = sha.ComputeHash(identityBytes);
                 var hash = BitConverter.ToString(hashBytes).Replace("-", string.Empty).Substring(0, 16);
                 return "Local\\PlayniteBoot_" + hash + "_Host";
+            }
+        }
+
+        private bool IsLauncherActive()
+        {
+            Mutex existingMutex = null;
+            try
+            {
+                existingMutex = Mutex.OpenExisting(GetLauncherMutexName(paths.ConfigPath));
+                return true;
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // The named object exists even if this process cannot open it.
+                // Treat that as an active launcher so the switch integration
+                // fails open instead of flashing a redundant black cover.
+                return true;
+            }
+            catch (Exception exception)
+            {
+                logger.Warn(PlayniteBootPlugin.ProductName + " could not check the launcher state: " + exception.Message);
+                return false;
+            }
+            finally
+            {
+                if (existingMutex != null)
+                {
+                    existingMutex.Dispose();
+                }
+            }
+        }
+
+        // Must match Get-StableHash16 and Get-CoordinationNames in the
+        // PlayniteBoot.ps1 runtime template.
+        private static string GetLauncherMutexName(string configPath)
+        {
+            using (var sha = SHA256.Create())
+            {
+                var identityBytes = Encoding.UTF8.GetBytes((configPath ?? string.Empty).ToLowerInvariant());
+                var hashBytes = sha.ComputeHash(identityBytes);
+                var hash = BitConverter.ToString(hashBytes).Replace("-", string.Empty).Substring(0, 16);
+                return "Local\\PlayniteBoot_" + hash + "_Launcher";
             }
         }
 

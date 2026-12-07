@@ -4,6 +4,16 @@ All notable changes are documented here. Versions follow the Playnite extension 
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-07
+
+### Fixed
+
+- Desktop-to-Fullscreen no longer creates a second black cover when a Playnite Boot Screen launcher is already active, removing the brief black flash with a visible cursor seen when PBS was started from a Standalone shortcut while Playnite Desktop was open and minimized.
+
+### Compatibility
+
+- No settings, runtime, or configuration changes; existing 0.8.1 installations upgrade in place.
+
 ## [0.8.1] - 2026-09-16
 
 ### Added
