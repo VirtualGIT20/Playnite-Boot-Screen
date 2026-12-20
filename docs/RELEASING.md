@@ -46,7 +46,7 @@ git tag -a "v$version" -m "Playnite Boot Screen $version"
 git push origin "v$version"
 ```
 
-The release workflow builds the plugin, installs Playnite on the Windows runner, packages with Toolbox, generates a SHA-256 file, and creates the GitHub release.
+The release workflow builds the plugin, verifies `distribution/installer.yaml` and `distribution/addon.yaml` with Playnite Toolbox, installs Playnite on the Windows runner, packages with Toolbox, generates a SHA-256 file, and creates the GitHub release.
 
 ## 5. Publish through the Playnite add-on database
 

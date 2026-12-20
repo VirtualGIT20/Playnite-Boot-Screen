@@ -165,6 +165,42 @@ jobs:
               -Append `
               -Encoding utf8 
 
+      - name: Verify add-on manifests
+        shell: powershell
+        run: |
+          $toolbox = $env:PLAYNITE_TOOLBOX
+          if (-not $toolbox -or -not (Test-Path -LiteralPath $toolbox -PathType Leaf)) {
+            throw 'Playnite Toolbox path is unavailable.'
+          }
+
+          $installerManifest = (Resolve-Path '.\distribution\installer.yaml').Path
+          $addonManifest = (Resolve-Path '.\distribution\addon.yaml').Path
+
+          & $toolbox verify Installer $installerManifest
+          if ($LASTEXITCODE -ne 0) {
+            throw "Installer manifest verification failed with exit code $LASTEXITCODE."
+          }
+
+          # The add-on manifest points at the installer manifest on main. Retry briefly
+          # so a freshly pushed main manifest can propagate through raw.githubusercontent.com.
+          $addonVerified = $false
+          for ($attempt = 1; $attempt -le 8; $attempt++) {
+            & $toolbox verify Addon $addonManifest
+            if ($LASTEXITCODE -eq 0) {
+              $addonVerified = $true
+              break
+            }
+
+            if ($attempt -lt 8) {
+              Write-Warning "Add-on manifest verification failed on attempt $attempt; retrying in 15 seconds."
+              Start-Sleep -Seconds 15
+            }
+          }
+
+          if (-not $addonVerified) {
+            throw 'Add-on manifest verification failed.'
+          }
+
       - name: Build and package
         shell: powershell
         run: |
