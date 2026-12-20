@@ -4,6 +4,19 @@ All notable changes are documented here. Versions follow the Playnite extension 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-20
+
+### Added
+
+- Video selection mode: keep the default single-video behavior or choose a video at random from the managed `Runtime/media` library on every launch. The selected video is logged, the configured single video remains the fallback if the library or files are unavailable, and WebM compatibility aliases are preserved for every video in the random pool.
+- In streaming Preload/Continue, random mode chooses one library video for the whole session and reuses it on Continue.
+- Settings diagnostics now report the video selection mode and the number of library candidates available for random selection.
+- Runtime updated to 1.0.14.
+
+### Compatibility
+
+- Existing settings migrate in place and keep single-video selection; config.json adds the optional selection mode and random library list while continuing to write `videoPath` (config version 4).
+
 ## [0.8.2] - 2026-12-07
 
 ### Fixed

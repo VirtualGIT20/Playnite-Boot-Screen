@@ -1,5 +1,6 @@
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -65,6 +66,77 @@ namespace PlayniteBoot.Services
                 return Direct(fullSourcePath);
             }
 
+            var result = ResolveWebmSource(fullSourcePath);
+            if (!string.Equals(result.Strategy, DirectStrategy, StringComparison.OrdinalIgnoreCase))
+            {
+                var sourceDirectory = Path.GetDirectoryName(result.PlaybackPath);
+                CleanupStaleAliases(sourceDirectory, result.PlaybackPath);
+                CleanupUnusedSourceDirectories(sourceDirectory);
+            }
+
+            return result;
+        }
+
+        public IReadOnlyList<VideoCompatibilityResult> ResolveMany(IEnumerable<string> sourcePaths)
+        {
+            var results = new List<VideoCompatibilityResult>();
+            var activeAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            if (sourcePaths != null)
+            {
+                foreach (var sourcePath in sourcePaths)
+                {
+                    var result = ResolveForBatch(sourcePath);
+                    results.Add(result);
+
+                    if (!string.Equals(result.Strategy, DirectStrategy, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var sourceDirectory = Path.GetDirectoryName(result.PlaybackPath);
+                        if (!string.IsNullOrWhiteSpace(sourceDirectory))
+                        {
+                            activeAliases[sourceDirectory] = result.PlaybackPath;
+                        }
+                    }
+                }
+            }
+
+            foreach (var activeAlias in activeAliases)
+            {
+                CleanupStaleAliases(activeAlias.Key, activeAlias.Value);
+            }
+
+            CleanupUnusedSourceDirectoriesExcept(activeAliases.Keys);
+            return results;
+        }
+
+        private VideoCompatibilityResult ResolveForBatch(string sourcePath)
+        {
+            if (string.IsNullOrWhiteSpace(sourcePath))
+            {
+                return Direct(sourcePath);
+            }
+
+            string fullSourcePath;
+            try
+            {
+                fullSourcePath = Path.GetFullPath(sourcePath);
+            }
+            catch (Exception exception) when (IsExpectedPathException(exception))
+            {
+                return Direct(sourcePath);
+            }
+
+            if (!string.Equals(Path.GetExtension(fullSourcePath), ".webm", StringComparison.OrdinalIgnoreCase) ||
+                !File.Exists(fullSourcePath))
+            {
+                return Direct(fullSourcePath);
+            }
+
+            return ResolveWebmSource(fullSourcePath);
+        }
+
+        private VideoCompatibilityResult ResolveWebmSource(string fullSourcePath)
+        {
             try
             {
                 var sourceInfo = new FileInfo(fullSourcePath);
@@ -83,8 +155,6 @@ namespace PlayniteBoot.Services
 
                 if (IsValidAlias(aliasPath, sourceInfo))
                 {
-                    CleanupStaleAliases(sourceDirectory, aliasPath);
-                    CleanupUnusedSourceDirectories(sourceDirectory);
                     return new VideoCompatibilityResult(aliasPath, CachedStrategy, false, null);
                 }
 
@@ -92,8 +162,6 @@ namespace PlayniteBoot.Services
 
                 if (TryCreateHardLink(aliasPath, fullSourcePath) && IsValidAlias(aliasPath, sourceInfo))
                 {
-                    CleanupStaleAliases(sourceDirectory, aliasPath);
-                    CleanupUnusedSourceDirectories(sourceDirectory);
                     return new VideoCompatibilityResult(aliasPath, HardLinkStrategy, true, null);
                 }
 
@@ -105,8 +173,6 @@ namespace PlayniteBoot.Services
                     throw new IOException("The compatibility cache copy could not be verified.");
                 }
 
-                CleanupStaleAliases(sourceDirectory, aliasPath);
-                CleanupUnusedSourceDirectories(sourceDirectory);
                 return new VideoCompatibilityResult(aliasPath, CopyStrategy, true, null);
             }
             catch (Exception exception) when (IsExpectedCompatibilityException(exception))
@@ -205,6 +271,14 @@ namespace PlayniteBoot.Services
 
         private void CleanupUnusedSourceDirectories(string currentSourceDirectory)
         {
+            CleanupUnusedSourceDirectoriesExcept(
+                string.IsNullOrWhiteSpace(currentSourceDirectory)
+                    ? null
+                    : new[] { currentSourceDirectory });
+        }
+
+        private void CleanupUnusedSourceDirectoriesExcept(IEnumerable<string> retainedSourceDirectories)
+        {
             try
             {
                 if (!Directory.Exists(paths.VideoCompatibilityCacheDirectory))
@@ -212,13 +286,24 @@ namespace PlayniteBoot.Services
                     return;
                 }
 
+                var retainedDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                if (retainedSourceDirectories != null)
+                {
+                    foreach (var directoryPath in retainedSourceDirectories)
+                    {
+                        if (!string.IsNullOrWhiteSpace(directoryPath))
+                        {
+                            retainedDirectories.Add(directoryPath);
+                        }
+                    }
+                }
+
                 foreach (var directoryPath in Directory.EnumerateDirectories(
                     paths.VideoCompatibilityCacheDirectory,
                     "*",
                     SearchOption.TopDirectoryOnly))
                 {
-                    if (!string.IsNullOrWhiteSpace(currentSourceDirectory) &&
-                        string.Equals(directoryPath, currentSourceDirectory, StringComparison.OrdinalIgnoreCase))
+                    if (retainedDirectories.Contains(directoryPath))
                     {
                         continue;
                     }

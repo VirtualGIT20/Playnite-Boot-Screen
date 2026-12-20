@@ -5,6 +5,7 @@ using Playnite.SDK.Plugins;
 using PlayniteBoot.Models;
 using PlayniteBoot.Services;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Controls;
@@ -100,8 +101,8 @@ namespace PlayniteBoot
             lock (runtimeOperationLock)
             {
                 var result = runtimeInstaller.EnsureInstalled(forceUpdate);
-                var compatibilityResult = configWriter.Write(settings);
-                LogVideoCompatibility(compatibilityResult);
+                var compatibilityResults = configWriter.Write(settings);
+                LogVideoCompatibility(compatibilityResults);
                 logger.Info($"{ProductName} runtime ready at {Paths.RuntimeDirectory}. Version {result.Version}.");
                 return result;
             }
@@ -111,8 +112,8 @@ namespace PlayniteBoot
         {
             lock (runtimeOperationLock)
             {
-                var compatibilityResult = configWriter.Write(settings);
-                LogVideoCompatibility(compatibilityResult);
+                var compatibilityResults = configWriter.Write(settings);
+                LogVideoCompatibility(compatibilityResults);
             }
         }
 
@@ -121,8 +122,8 @@ namespace PlayniteBoot
             lock (runtimeOperationLock)
             {
                 var result = runtimeInstaller.EnsureInstalled(false);
-                var compatibilityResult = configWriter.Write(settings);
-                LogVideoCompatibility(compatibilityResult);
+                var compatibilityResults = configWriter.Write(settings);
+                LogVideoCompatibility(compatibilityResults);
                 logger.Info($"{ProductName} runtime ready at {Paths.RuntimeDirectory}. Version {result.Version}.");
                 var iconPath = ResolveShortcutIconPath(settings);
                 return shortcutService.Create(
@@ -171,21 +172,29 @@ namespace PlayniteBoot
             return iconPath;
         }
 
-        private static void LogVideoCompatibility(VideoCompatibilityResult result)
+        private static void LogVideoCompatibility(IReadOnlyList<VideoCompatibilityResult> results)
         {
-            if (result == null)
+            if (results == null)
             {
                 return;
             }
 
-            if (result.CacheCreated)
+            foreach (var result in results)
             {
-                logger.Info($"{ProductName} prepared the WebM compatibility alias using {result.Strategy}.");
-            }
+                if (result == null)
+                {
+                    continue;
+                }
 
-            if (!string.IsNullOrWhiteSpace(result.Warning))
-            {
-                logger.Warn($"{ProductName} could not prepare the WebM compatibility alias; direct playback will be attempted. {result.Warning}");
+                if (result.CacheCreated)
+                {
+                    logger.Info($"{ProductName} prepared the WebM compatibility alias using {result.Strategy}.");
+                }
+
+                if (!string.IsNullOrWhiteSpace(result.Warning))
+                {
+                    logger.Warn($"{ProductName} could not prepare the WebM compatibility alias; direct playback will be attempted. {result.Warning}");
+                }
             }
         }
 

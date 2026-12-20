@@ -20,6 +20,7 @@
     <sys:String x:Key="LOCPlayniteBootGroupDiagnostics">Diagnostica</sys:String>
 
     <sys:String x:Key="LOCPlayniteBootLabelVideoFile">File video</sys:String>
+    <sys:String x:Key="LOCPlayniteBootLabelVideoSelectionMode">Selezione video</sys:String>
     <sys:String x:Key="LOCPlayniteBootLabelWhenToShowPlaynite">Quando mostrare Playnite</sys:String>
     <sys:String x:Key="LOCPlayniteBootLabelMonitor">Monitor</sys:String>
     <sys:String x:Key="LOCPlayniteBootLabelVideoStretch">Adattamento video</sys:String>
@@ -45,6 +46,10 @@
     <sys:String x:Key="LOCPlayniteBootLabelExtension">Estensione</sys:String>
     <sys:String x:Key="LOCPlayniteBootLabelRuntime">Runtime</sys:String>
     <sys:String x:Key="LOCPlayniteBootLabelConfiguration">Configurazione</sys:String>
+
+    <sys:String x:Key="LOCPlayniteBootVideoSelectionSingle">Video singolo</sys:String>
+    <sys:String x:Key="LOCPlayniteBootVideoSelectionRandom">Casuale dalla libreria video</sys:String>
+    <sys:String x:Key="LOCPlayniteBootRandomVideoPoolStatus">A ogni avvio viene scelto un video dalla cartella multimediale gestita ({0} file disponibili).</sys:String>
 
     <sys:String x:Key="LOCPlayniteBootVideoEndReady">Mostra Playnite appena è pronto</sys:String>
     <sys:String x:Key="LOCPlayniteBootVideoEndReadyDescription">Mantiene l'ultimo fotogramma se il video termina prima.</sys:String>
@@ -146,6 +151,8 @@
     <sys:String x:Key="LOCPlayniteBootValidationVideoMissing">Il video configurato non esiste: {0}</sys:String>
     <sys:String x:Key="LOCPlayniteBootValidationVideoPath">Il percorso del video non è valido.</sys:String>
     <sys:String x:Key="LOCPlayniteBootValidationVideoFormat">Il formato video non è accettato. Usa: {0}.</sys:String>
+    <sys:String x:Key="LOCPlayniteBootValidationVideoSelectionMode">La modalità di selezione video non è valida.</sys:String>
+    <sys:String x:Key="LOCPlayniteBootValidationVideoLibraryEmpty">La selezione casuale richiede almeno un video accettato nella cartella multimediale gestita.</sys:String>
     <sys:String x:Key="LOCPlayniteBootValidationVolume">Il volume deve essere compreso tra 0 e 100.</sys:String>
     <sys:String x:Key="LOCPlayniteBootValidationStreaming">La sezione delle impostazioni streaming non è valida.</sys:String>
     <sys:String x:Key="LOCPlayniteBootValidationLoopWaitConflict">Ripeti video e Attendi fine video non possono essere attivi contemporaneamente.</sys:String>

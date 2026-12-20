@@ -13,6 +13,7 @@ https://github.com/user-attachments/assets/fc1d7d9a-7a05-4b44-a43e-959a9b4a4fad
 ## Funzioni
 
 - Elenco gestito dei video supportati nella cartella media persistente, mantenendo anche i percorsi video esterni.
+- Possibilità di usare un singolo video di avvio (predefinito) oppure di scegliere un video casuale dalla libreria multimediale gestita a ogni avvio, con fallback sicuro se la libreria è vuota.
 - Possibilità di seguire il display Fullscreen scelto da Playnite oppure selezionare manualmente il monitor, con rilevamento sicuro in configurazioni multi-monitor.
 - Adattamento, fade, mute e volume da 0 a 100 configurabili.
 - Possibilità di mostrare Playnite appena pronto, attendere la fine del video oppure ripeterlo in loop finché Playnite non è pronto.
@@ -64,7 +65,7 @@ Abilita il preload nella scheda **Streaming** e copia:
 1. **Prep command — Preload**;
 2. **Detached command — Continue**.
 
-Non è richiesto un comando Undo. Preload prepara il decoder, quindi mette in pausa e riavvolge il video mantenendo nero l’overlay; Continue fa ripartire la riproduzione dall’inizio mentre l’host segue la readiness di Playnite. Consulta [Configurazione streaming](docs/STREAMING.md) per i dettagli.
+Non è richiesto un comando Undo. Preload avvia un host nascosto, seleziona il display streaming, prepara il decoder e poi mette in pausa e riavvolge il video mantenendo nero l’overlay; Continue avvia o adotta direttamente Playnite Fullscreen e segnala all’host di far ripartire la riproduzione dall’inizio continuando a seguire la readiness dietro lo stesso overlay. In modalità casuale l’host di preload sceglie un solo video della libreria per l’intera sessione preload/continue. Consulta [Configurazione streaming](docs/STREAMING.md) per i dettagli.
 
 ## Integrazione con temi e helper
 
@@ -97,7 +98,7 @@ I file persistenti vengono salvati nella directory dati dell’estensione:
 La directory di installazione dell’estensione può essere sostituita senza eliminare video personalizzati, configurazione o log.
 I file runtime gestiti vengono sincronizzati in base al contenuto all’avvio di Playnite, mentre video personalizzati, configurazione e log restano intatti.
 
-Copia i file `.mp4`, `.mkv`, `.webm`, `.avi` o `.mov` direttamente in `Runtime\media`, quindi usa **Aggiorna elenco** nelle impostazioni. I file esterni alla cartella restano selezionabili tramite **Sfoglia esterno…**. I file WebM vengono esposti in modo trasparente alla pipeline multimediale di Windows tramite un alias `.mkv` in cache; il file originale non viene mai rinominato né modificato. La cache di compatibilità conserva solo l'alias relativo al WebM attualmente selezionato e viene svuotata quando si seleziona un video non WebM.
+Copia i file `.mp4`, `.mkv`, `.webm`, `.avi` o `.mov` direttamente in `Runtime\media`, quindi usa **Aggiorna elenco** nelle impostazioni. I file esterni alla cartella restano selezionabili tramite **Sfoglia esterno…** in modalità video singolo. I file WebM vengono esposti in modo trasparente alla pipeline multimediale di Windows tramite un alias `.mkv` in cache; il file originale non viene mai rinominato né modificato. In modalità video singolo la cache di compatibilità conserva solo l'alias relativo al WebM attualmente selezionato e viene svuotata quando si seleziona un video non WebM; in modalità casuale vengono preservati gli alias di tutti i file WebM della pool di selezione.
 
 ## Build e pacchetto
 

@@ -78,7 +78,7 @@ $shortcutInstallerSource = Get-Content -LiteralPath $shortcutInstallerPath -Raw 
 $settingsViewSource = Get-Content -LiteralPath $settingsViewPath -Raw -Encoding UTF8
 $shortcutChecks = @(
     @{ Name = 'setup-first tab'; Pass = $settingsViewSource -match 'LOCPlayniteBootTabSetup' },
-    @{ Name = 'shortcut icon modes'; Pass = $settingsDataSource -match 'ShortcutIconModes' -and $settingsDataSource -match 'CurrentSettingsVersion = 6' },
+    @{ Name = 'shortcut icon modes'; Pass = $settingsDataSource -match 'ShortcutIconModes' -and $settingsDataSource -match 'CurrentSettingsVersion = 7' },
     @{ Name = 'custom ICO picker'; Pass = $settingsModelSource -match 'BrowseShortcutIconCommand' -and $settingsModelSource -match 'ShortcutIconsDirectory' -and $settingsModelSource -match 'SHA256.Create' },
     @{ Name = 'explicit shortcut icon handoff'; Pass = $shortcutServiceSource -match 'PLAYNITEBOOT_SHORTCUT_ICON_B64' -and $shortcutInstallerSource -match 'PLAYNITEBOOT_SHORTCUT_ICON_B64' },
     @{ Name = 'bundled PBS shortcut icon'; Pass = (Get-Item -LiteralPath $shortcutIconPath).Length -gt 1024 }
@@ -166,6 +166,7 @@ $managedVideoChecks = @(
     @{ Name = 'WebM compatibility resolver'; Pass = $configWriterSource -match 'videoCompatibility\.Resolve' -and $videoCompatibilitySource -match '\.webm' },
     @{ Name = 'runtime-relative playback path'; Pass = $configWriterSource.Contains('return @".\" + relativePath;') },
     @{ Name = 'video library refresh command'; Pass = $settingsViewSource -match 'RefreshVideoLibraryCommand' },
+    @{ Name = 'random library video selection'; Pass = $settingsDataSource -match 'VideoSelectionModes' -and $settingsViewSource -match 'IsVideoSelectionRandom' -and $configWriterSource -match 'videoLibraryPaths' -and $videoCompatibilitySource -match 'ResolveMany' -and $runtimeScript -match 'videoSelectionMode' -and $runtimeScript -match 'Get-Random' },
     @{ Name = 'bundled media seeding'; Pass = $runtimeInstallerSource -match 'Directory\.EnumerateFiles\(templateMediaDirectory' -and $runtimeInstallerSource -match 'VideoLibraryService\.IsAcceptedVideo' }
 )
 

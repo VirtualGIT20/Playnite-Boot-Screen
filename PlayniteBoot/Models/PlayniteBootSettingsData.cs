@@ -61,13 +61,36 @@ namespace PlayniteBoot.Models
         }
     }
 
+    public static class VideoSelectionModes
+    {
+        public const string Single = "single";
+        public const string Random = "random";
+
+        public static bool IsValid(string value)
+        {
+            return string.Equals(value, Single, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(value, Random, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string Normalize(string value)
+        {
+            if (string.Equals(value, Random, StringComparison.OrdinalIgnoreCase))
+            {
+                return Random;
+            }
+
+            return Single;
+        }
+    }
+
     public class PlayniteBootSettingsData : ObservableObject
     {
-        public const int CurrentSettingsVersion = 6;
+        public const int CurrentSettingsVersion = 7;
 
         private int settingsVersion;
         private string playniteExecutable = "auto";
         private string launchArguments = "--hidesplashscreen";
+        private string videoSelectionMode = VideoSelectionModes.Single;
         private string videoPath = string.Empty;
         private string monitor = "playnite";
         private string monitorFallback = "primary";
@@ -109,6 +132,7 @@ namespace PlayniteBoot.Models
         public int SettingsVersion { get => settingsVersion; set => SetValue(ref settingsVersion, value); }
         public string PlayniteExecutable { get => playniteExecutable; set => SetValue(ref playniteExecutable, value); }
         public string LaunchArguments { get => launchArguments; set => SetValue(ref launchArguments, value); }
+        public string VideoSelectionMode { get => videoSelectionMode; set => SetValue(ref videoSelectionMode, value); }
         public string VideoPath { get => videoPath; set => SetValue(ref videoPath, value); }
         public string Monitor { get => monitor; set => SetValue(ref monitor, value); }
         public string MonitorFallback { get => monitorFallback; set => SetValue(ref monitorFallback, value); }

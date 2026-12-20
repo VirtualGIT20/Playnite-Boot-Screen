@@ -1,5 +1,13 @@
 AddonId: PlayniteBoot_71b5c099-3c25-4fe7-b26f-1262c7f0e138
 Packages:
+  - Version: 0.9.0
+    RequiredApiVersion: 6.16.0
+    ReleaseDate: 2026-12-20
+    PackageUrl: https://github.com/VirtualGIT20/Playnite-Boot-Screen/releases/download/v0.9.0/Playnite-Boot-Screen-v0.9.0.pext
+    Changelog:
+      - Add a video selection mode: keep the single configured video or choose a video at random from the managed media library on every launch.
+      - Preserve WebM compatibility aliases for every video in the random pool and fall back safely to videoPath when the library is empty or files are unavailable.
+      - Pick one library video for the whole streaming Preload/Continue session in random mode.
   - Version: 0.8.2
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-07

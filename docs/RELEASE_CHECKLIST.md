@@ -1,4 +1,4 @@
-# Release checklist — 0.8.2
+# Release checklist — 0.9.0
 
 ## Code and behavior
 
@@ -15,6 +15,14 @@
 - [ ] Ready, Wait, and Loop video-end behaviors each complete with the expected readiness/end semantics.
 - [ ] A video that ends before Playnite is ready holds its final frame instead of revealing Playnite early.
 - [ ] WebM selection resolves through the compatibility alias and still preserves the original source file.
+- [ ] Settings page provides Single video (default) and Random from video library, with the library count and validation requiring at least one accepted video in the managed media folder.
+- [ ] Existing settings migrate in place and keep single-video selection.
+- [ ] Random selection chooses a library video on each launch and logs the selected file.
+- [ ] Random selection skips missing or unsupported entries and falls back to `videoPath` with a warning when no library video is available.
+- [ ] Random mode preserves WebM compatibility aliases for every WebM in the pool; single-video mode still clears the cache when switching to a non-WebM video.
+- [ ] Streaming Preload/Continue in random mode chooses one library video for the session and reuses it on Continue.
+- [ ] Settings diagnostics reports the video selection mode and the library candidate count, and `Test-Configuration.ps1` reports random pool availability.
+- [ ] `config.json` writes `videoSelectionMode` always, `videoLibraryPaths` only in random mode, and always keeps `videoPath`.
 - [ ] Streaming Preload primes and rewinds the decoder, and Continue restarts playback from the beginning.
 - [ ] The startup-intro marker is signaled while PBS owns the overlay and absent/reset after release.
 - [ ] With Aniki Helper intro enabled, PBS startup suppresses the duplicate Aniki intro; a normal Playnite launch remains outside the PBS marker lifecycle.
@@ -38,7 +46,7 @@
 - [ ] Quick Setup reports Ready when a PBS shortcut exists or Desktop → Fullscreen is enabled, and Setup needed otherwise.
 - [ ] Invalid or modified shortcut state cannot escape the Desktop or Start menu directories.
 - [ ] Runtime log rotates to `PlayniteBoot.log.1` after 2 MiB.
-- [ ] With `VERSION.txt` unchanged at `1.0.13`, modifying a managed installed runtime file is repaired automatically on the next Playnite start.
+- [ ] With `VERSION.txt` unchanged at `1.0.14`, modifying a managed installed runtime file is repaired automatically on the next Playnite start.
 
 ## Display matrix
 
@@ -51,7 +59,7 @@
 
 ## Packaging
 
-- [ ] `scripts/verify-release.ps1 -Version 0.8.2` succeeds.
+- [ ] `scripts/verify-release.ps1 -Version 0.9.0` succeeds.
 - [ ] `scripts/pack.ps1 -Configuration Release` creates exactly one expected `.pext`.
 - [ ] Build output and `.pext` both contain `RuntimeTemplate\SwitchBootstrap.ps1`.
 - [ ] Build output and `.pext` both contain `RuntimeTemplate\PlayniteBoot.ico`.
@@ -67,12 +75,12 @@
 - [ ] Repository description, topics, and license are set.
 - [ ] Private vulnerability reporting is enabled.
 - [ ] CI workflow succeeds.
-- [ ] Tag `v0.8.2` creates a release with `.pext` and checksum.
-- [ ] Release notes highlight the duplicate-switch-cover fix for Standalone launches with Playnite Desktop open and minimized.
+- [ ] Tag `v0.9.0` creates a release with `.pext` and checksum.
+- [ ] Release notes highlight random video selection from the managed library, safe fallback, WebM pool cache handling, and single-choice streaming sessions.
 
 ## Playnite add-on database
 
 - [ ] GitHub release asset URL is live.
 - [ ] `distribution/installer.yaml` verifies with Toolbox.
 - [ ] `distribution/addon.yaml` verifies with Toolbox.
-- [ ] Published store entry resolves `distribution/installer.yaml` and exposes version `0.8.2`; no database pull request is needed unless central metadata changes.
+- [ ] Published store entry resolves `distribution/installer.yaml` and exposes version `0.9.0`; no database pull request is needed unless central metadata changes.

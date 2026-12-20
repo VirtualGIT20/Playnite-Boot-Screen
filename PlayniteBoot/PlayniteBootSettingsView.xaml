@@ -209,6 +209,30 @@
                                 <TextBlock Text="{Binding BootVideoDescription}"
                                            ToolTip="{Binding AcceptedVideoFormatsToolTip}"
                                            TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,8" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Text="{DynamicResource LOCPlayniteBootLabelVideoSelectionMode}"
+                                               VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <RadioButton GroupName="VideoSelectionMode"
+                                                 Content="{DynamicResource LOCPlayniteBootVideoSelectionSingle}"
+                                                 IsChecked="{Binding IsVideoSelectionSingle, Mode=TwoWay}"
+                                                 Margin="0,0,16,0" />
+                                    <RadioButton GroupName="VideoSelectionMode"
+                                                 Content="{DynamicResource LOCPlayniteBootVideoSelectionRandom}"
+                                                 IsChecked="{Binding IsVideoSelectionRandom, Mode=TwoWay}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding RandomVideoPoolStatus}"
+                                           TextWrapping="Wrap" Opacity="0.72" Margin="0,0,0,8">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsVideoSelectionRandom}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="190" />
@@ -226,6 +250,7 @@
                                               ItemsSource="{Binding VideoOptions}"
                                               SelectedValuePath="Path"
                                               SelectedValue="{Binding SelectedVideoPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              IsEnabled="{Binding IsVideoSelectionSingle}"
                                               ToolTip="{Binding SelectedVideoPathDisplay}"
                                               Margin="6,3">
                                         <ComboBox.ItemTemplate>
@@ -239,6 +264,7 @@
                                                Text="{Binding SelectedVideoPathDisplay}"
                                                ToolTip="{Binding SelectedVideoPathDisplay}"
                                                TextTrimming="CharacterEllipsis"
+                                               IsEnabled="{Binding IsVideoSelectionSingle}"
                                                Opacity="0.72" Margin="6,0,6,3" />
 
                                     <WrapPanel Grid.Row="2" Grid.Column="1" Margin="3,0,3,3">
@@ -247,9 +273,11 @@
                                         <Button Content="{DynamicResource LOCPlayniteBootButtonOpenVideoFolder}"
                                                 Command="{Binding OpenVideoFolderCommand}" Margin="3" Padding="12,3" />
                                         <Button Content="{DynamicResource LOCPlayniteBootButtonBrowseExternal}"
-                                                Command="{Binding BrowseVideoCommand}" Margin="3" Padding="12,3" />
+                                                Command="{Binding BrowseVideoCommand}" IsEnabled="{Binding IsVideoSelectionSingle}"
+                                                Margin="3" Padding="12,3" />
                                         <Button Content="{DynamicResource LOCPlayniteBootButtonDefaultVideo}"
-                                                Command="{Binding RestoreDefaultVideoCommand}" Margin="3" Padding="12,3" />
+                                                Command="{Binding RestoreDefaultVideoCommand}" IsEnabled="{Binding IsVideoSelectionSingle}"
+                                                Margin="3" Padding="12,3" />
                                     </WrapPanel>
                                 </Grid>
                             </StackPanel>

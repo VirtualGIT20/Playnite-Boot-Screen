@@ -25,6 +25,7 @@ namespace PlayniteBoot
         private PlayniteBootSettingsData editingClone;
         private PlayniteBootSettingsData settings;
         private string runtimeStatus;
+        private int videoLibraryCount;
 
         public PlayniteBootSettingsData Settings
         {
@@ -52,6 +53,8 @@ namespace PlayniteBoot
                 OnPropertyChanged(nameof(IsVideoEndReady));
                 OnPropertyChanged(nameof(IsVideoEndWait));
                 OnPropertyChanged(nameof(IsVideoEndLoop));
+                OnPropertyChanged(nameof(IsVideoSelectionSingle));
+                OnPropertyChanged(nameof(IsVideoSelectionRandom));
                 OnPropertyChanged(nameof(IsVolumeEnabled));
                 OnPropertyChanged(nameof(VolumePercent));
                 OnPropertyChanged(nameof(SelectedVideoPath));
@@ -98,6 +101,32 @@ namespace PlayniteBoot
         public string SelectedVideoPathDisplay => Settings == null
             ? string.Empty
             : GetConfiguredVideoPath();
+
+        public bool IsVideoSelectionSingle
+        {
+            get => Settings == null || string.Equals(Settings.VideoSelectionMode, VideoSelectionModes.Single, StringComparison.OrdinalIgnoreCase);
+            set
+            {
+                if (value)
+                {
+                    SetVideoSelectionMode(VideoSelectionModes.Single);
+                }
+            }
+        }
+
+        public bool IsVideoSelectionRandom
+        {
+            get => Settings != null && string.Equals(Settings.VideoSelectionMode, VideoSelectionModes.Random, StringComparison.OrdinalIgnoreCase);
+            set
+            {
+                if (value)
+                {
+                    SetVideoSelectionMode(VideoSelectionModes.Random);
+                }
+            }
+        }
+
+        public string RandomVideoPoolStatus => F("LOCPlayniteBootRandomVideoPoolStatus", videoLibraryCount);
 
         public string ProductIconPath
         {
@@ -344,6 +373,7 @@ namespace PlayniteBoot
         public void EndEdit()
         {
             Settings.SettingsVersion = PlayniteBootSettingsData.CurrentSettingsVersion;
+            Settings.VideoSelectionMode = VideoSelectionModes.Normalize(Settings.VideoSelectionMode);
             Settings.ShortcutName = (Settings.ShortcutName ?? string.Empty).Trim();
             Settings.ShortcutIconMode = ShortcutIconModes.Normalize(Settings.ShortcutIconMode);
             if (IsManualMonitorSelection(Settings.Monitor))
@@ -358,30 +388,7 @@ namespace PlayniteBoot
         public bool VerifySettings(out List<string> errors)
         {
             errors = new List<string>();
-
-            try
-            {
-                var videoPath = string.IsNullOrWhiteSpace(Settings.VideoPath)
-                    ? plugin.Paths.DefaultVideoPath
-                    : Path.GetFullPath(Settings.VideoPath);
-                var isBundledDefault = string.Equals(
-                    videoPath,
-                    Path.GetFullPath(plugin.Paths.DefaultVideoPath),
-                    StringComparison.OrdinalIgnoreCase);
-                if (!File.Exists(videoPath) && !(isBundledDefault && File.Exists(plugin.Paths.DefaultTemplateVideoPath)))
-                {
-                    errors.Add(F("LOCPlayniteBootValidationVideoMissing", videoPath));
-                }
-
-                if (!VideoLibraryService.IsAcceptedVideo(videoPath))
-                {
-                    errors.Add(F("LOCPlayniteBootValidationVideoFormat", VideoLibraryService.AcceptedFormatsDisplay));
-                }
-            }
-            catch (Exception)
-            {
-                errors.Add(L("LOCPlayniteBootValidationVideoPath"));
-            }
+            ValidateVideoSettings(errors);
 
             if (VolumePercent < 0 || VolumePercent > 100 || Settings.Volume < 0 || Settings.Volume > 1)
             {
@@ -438,6 +445,13 @@ namespace PlayniteBoot
             {
                 OnPropertyChanged(nameof(SelectedVideoPath));
                 OnPropertyChanged(nameof(SelectedVideoPathDisplay));
+                return;
+            }
+
+            if (eventArgs.PropertyName == nameof(PlayniteBootSettingsData.VideoSelectionMode))
+            {
+                OnPropertyChanged(nameof(IsVideoSelectionSingle));
+                OnPropertyChanged(nameof(IsVideoSelectionRandom));
                 return;
             }
 
@@ -523,6 +537,72 @@ namespace PlayniteBoot
             }
 
             Settings.VideoEndBehavior = normalized;
+        }
+
+        private void SetVideoSelectionMode(string mode)
+        {
+            if (Settings == null)
+            {
+                return;
+            }
+
+            var normalized = VideoSelectionModes.Normalize(mode);
+            if (string.Equals(Settings.VideoSelectionMode, normalized, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            Settings.VideoSelectionMode = normalized;
+        }
+
+        private void ValidateVideoSettings(List<string> errors)
+        {
+            if (!VideoSelectionModes.IsValid(Settings.VideoSelectionMode))
+            {
+                errors.Add(L("LOCPlayniteBootValidationVideoSelectionMode"));
+                return;
+            }
+
+            if (string.Equals(Settings.VideoSelectionMode, VideoSelectionModes.Random, StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    if (videoLibrary == null || videoLibrary.GetLibraryVideos().Count == 0)
+                    {
+                        errors.Add(L("LOCPlayniteBootValidationVideoLibraryEmpty"));
+                    }
+                }
+                catch (Exception)
+                {
+                    errors.Add(L("LOCPlayniteBootValidationVideoLibraryEmpty"));
+                }
+
+                return;
+            }
+
+            try
+            {
+                var videoPath = string.IsNullOrWhiteSpace(Settings.VideoPath)
+                    ? plugin.Paths.DefaultVideoPath
+                    : Path.GetFullPath(Settings.VideoPath);
+                var isBundledDefault = string.Equals(
+                    videoPath,
+                    Path.GetFullPath(plugin.Paths.DefaultVideoPath),
+                    StringComparison.OrdinalIgnoreCase);
+                if (!File.Exists(videoPath) && !(isBundledDefault && File.Exists(plugin.Paths.DefaultTemplateVideoPath)))
+                {
+                    errors.Add(F("LOCPlayniteBootValidationVideoMissing", videoPath));
+                }
+
+                if (!VideoLibraryService.IsAcceptedVideo(videoPath))
+                {
+                    errors.Add(F("LOCPlayniteBootValidationVideoFormat", VideoLibraryService.AcceptedFormatsDisplay));
+                }
+            }
+            catch (Exception)
+            {
+                errors.Add(L("LOCPlayniteBootValidationVideoPath"));
+            }
         }
 
         private void SetShortcutIconMode(string mode)
@@ -620,6 +700,16 @@ namespace PlayniteBoot
             else
             {
                 settings.ShortcutIconMode = ShortcutIconModes.Normalize(settings.ShortcutIconMode);
+            }
+
+            if (settings.SettingsVersion < 7)
+            {
+                // Existing installations keep selecting a single configured video.
+                settings.VideoSelectionMode = VideoSelectionModes.Single;
+            }
+            else
+            {
+                settings.VideoSelectionMode = VideoSelectionModes.Normalize(settings.VideoSelectionMode);
             }
 
             settings.SettingsVersion = PlayniteBootSettingsData.CurrentSettingsVersion;
@@ -845,6 +935,9 @@ namespace PlayniteBoot
                 libraryPaths = Array.Empty<string>();
                 refreshError = exception;
             }
+
+            videoLibraryCount = libraryPaths.Count;
+            OnPropertyChanged(nameof(RandomVideoPoolStatus));
 
             var options = new List<VideoOption>();
             AddVideoOption(
@@ -1082,6 +1175,8 @@ namespace PlayniteBoot
             b.AppendLine("Playnite: " + plugin.PlayniteApi.ApplicationInfo.ApplicationVersion);
             b.AppendLine("Language: " + plugin.PlayniteApi.ApplicationSettings.Language);
             b.AppendLine("Config version: " + RuntimeConfigWriter.CurrentConfigVersion);
+            b.AppendLine("Video selection: " + VideoSelectionModes.Normalize(Settings.VideoSelectionMode));
+            b.AppendLine("Video library candidates: " + videoLibraryCount);
             b.AppendLine("Video end behavior: " + VideoEndBehaviors.Normalize(Settings.VideoEndBehavior));
             b.AppendLine("Streaming preload: " + (Settings.Streaming != null && Settings.Streaming.Enabled ? "enabled" : "disabled"));
             b.AppendLine("Desktop -> Fullscreen boot: " + (Settings.EnableDesktopFullscreenSwitch ? "enabled" : "disabled"));
@@ -1202,12 +1297,14 @@ namespace PlayniteBoot
 
                 var configVersion = Convert.ToInt32(versionValue, CultureInfo.InvariantCulture);
                 if (configVersion != RuntimeConfigWriter.CurrentConfigVersion ||
-                    !config.TryGetValue("videoEndBehavior", out var behaviorValue))
+                    !config.TryGetValue("videoEndBehavior", out var behaviorValue) ||
+                    !config.TryGetValue("videoSelectionMode", out var selectionModeValue))
                 {
                     return false;
                 }
 
-                return VideoEndBehaviors.IsValid(Convert.ToString(behaviorValue, CultureInfo.InvariantCulture));
+                return VideoEndBehaviors.IsValid(Convert.ToString(behaviorValue, CultureInfo.InvariantCulture)) &&
+                    VideoSelectionModes.IsValid(Convert.ToString(selectionModeValue, CultureInfo.InvariantCulture));
             }
             catch
             {

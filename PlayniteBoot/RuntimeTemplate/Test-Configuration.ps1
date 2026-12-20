@@ -50,14 +50,23 @@ Write-Host "Config version: $configVersion"
 if ($legacyStreaming) {
     Write-Warning 'Legacy vibepollo section detected. Save settings in the extension to migrate to streaming.'
 }
-if ($configVersion -gt 3) {
-    Write-Warning "Config version $configVersion is newer than the supported version 3."
+if ($configVersion -gt 4) {
+    Write-Warning "Config version $configVersion is newer than the supported version 4."
+}
+
+$videoSelectionMode = ([string](Get-PropertyValue $config 'videoSelectionMode' 'single')).Trim().ToLowerInvariant()
+if ([string]::IsNullOrWhiteSpace($videoSelectionMode)) {
+    $videoSelectionMode = 'single'
 }
 
 Write-Host ''
 Write-Host 'GENERAL SETTINGS' -ForegroundColor Cyan
 Write-Host "Folder:         $scriptDirectory"
 Write-Host "Video:          $(Resolve-LocalPath ([string]$config.videoPath))"
+Write-Host "Selection mode: $videoSelectionMode"
+if ($videoSelectionMode -notin @('single', 'random')) {
+    Write-Warning "Unsupported videoSelectionMode: $videoSelectionMode. Use single or random."
+}
 Write-Host "Monitor:        $($config.monitor)"
 Write-Host "Monitor fallback: $(Get-PropertyValue $config 'monitorFallback' 'primary')"
 Write-Host "Playnite config:  $(Get-PropertyValue $config 'playniteConfigurationPath' '')"
@@ -107,6 +116,38 @@ if (Test-Path -LiteralPath $video -PathType Leaf) {
 }
 else {
     Write-Warning "Video not found: $video"
+}
+
+if ($videoSelectionMode -eq 'random') {
+    $libraryPaths = Get-PropertyValue $config 'videoLibraryPaths' $null
+    $configuredLibraryCount = 0
+    $availableLibraryCount = 0
+    if ($null -ne $libraryPaths) {
+        foreach ($libraryPathValue in @($libraryPaths)) {
+            $libraryPath = [string]$libraryPathValue
+            if ([string]::IsNullOrWhiteSpace($libraryPath)) {
+                continue
+            }
+
+            $configuredLibraryCount++
+            try {
+                $resolvedLibraryPath = Resolve-LocalPath $libraryPath
+                if (Test-Path -LiteralPath $resolvedLibraryPath -PathType Leaf) {
+                    $availableLibraryCount++
+                }
+            }
+            catch {
+                # An invalid entry is treated as unavailable during runtime selection.
+            }
+        }
+    }
+
+    if ($availableLibraryCount -gt 0) {
+        Write-Host "OK: random video pool has $availableLibraryCount of $configuredLibraryCount configured library video(s) available." -ForegroundColor Green
+    }
+    else {
+        Write-Warning "Random video selection has no available library videos ($configuredLibraryCount configured). The runtime will fall back to videoPath."
+    }
 }
 
 $playniteCandidates = @()

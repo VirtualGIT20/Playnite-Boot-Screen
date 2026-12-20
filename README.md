@@ -13,6 +13,7 @@ https://github.com/user-attachments/assets/6d77a081-9165-4f0f-a6bb-785642ced0e7
 ## Features
 
 - Managed video list for supported files in the persistent runtime media folder, while external video paths remain supported.
+- Choose a single boot video (default) or pick a video at random from the managed media library on every launch, with a safe fallback when the library is empty.
 - Follow Playnite's Fullscreen display setting or choose a monitor manually, with safe multi-monitor readiness detection.
 - Configurable scaling, fades, mute, and volume from 0 to 100.
 - Choose whether to reveal Playnite as soon as it is ready, wait for the video to finish, or loop until Playnite is ready.
@@ -68,7 +69,7 @@ Enable streaming preload in the **Streaming** tab, then copy:
 1. **Prep command — Preload**;
 2. **Detached command — Continue**.
 
-No Undo command is required. Preload starts a hidden host, selects the streaming display, primes the video decoder, then pauses and rewinds the video while the overlay stays black. Continue launches or adopts Playnite Fullscreen directly and signals the host to restart playback from the beginning while it keeps tracking readiness behind the same overlay.
+No Undo command is required. Preload starts a hidden host, selects the streaming display, primes the video decoder, then pauses and rewinds the video while the overlay stays black. Continue launches or adopts Playnite Fullscreen directly and signals the host to restart playback from the beginning while it keeps tracking readiness behind the same overlay. In random mode the preload host picks one library video for the whole preload/continue session.
 
 See [Streaming setup](docs/STREAMING.md) for details and recovery guidance.
 
@@ -103,7 +104,7 @@ Persistent files are stored under Playnite's extension data directory:
 The extension installation directory can be safely replaced during updates without deleting custom media, configuration, or logs.
 Managed runtime files are synchronized by content when Playnite starts, while custom media, configuration, and logs remain untouched.
 
-Place `.mp4`, `.mkv`, `.webm`, `.avi`, or `.mov` files directly in `Runtime\media`, then use **Refresh list** in the settings page. Files outside this folder can still be selected with **Browse external…**. WebM files are transparently exposed to the Windows media pipeline through a cached `.mkv` compatibility alias; the original file is never renamed or modified. The compatibility cache keeps only the alias for the currently selected WebM source and is cleared when a non-WebM video is selected.
+Place `.mp4`, `.mkv`, `.webm`, `.avi`, or `.mov` files directly in `Runtime\media`, then use **Refresh list** in the settings page. Files outside this folder can still be selected with **Browse external…** in single-video mode. WebM files are transparently exposed to the Windows media pipeline through a cached `.mkv` compatibility alias; the original file is never renamed or modified. In single-video mode the compatibility cache keeps only the alias for the currently selected WebM source and is cleared when a non-WebM video is selected; in random mode the aliases for all WebM files in the selection pool are preserved.
 
 ## Build
 

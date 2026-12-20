@@ -14,7 +14,7 @@ Copy the commands from the extension's **Streaming** tab.
 
 1. Prep starts a hidden PowerShell host.
 2. The host selects the target display, preferably matching the client resolution.
-3. The boot video is opened and allowed to advance only long enough to validate that the decoder is producing frames.
+3. The boot video is opened and allowed to advance only long enough to validate that the decoder is producing frames. In random selection mode, the host chooses one library video for the whole Preload/Continue session.
 4. The host pauses the video, rewinds it to the beginning, and keeps the overlay black; Prep can then exit while the streaming session continues opening.
 5. Detached/Continue launches or adopts Playnite Fullscreen directly.
 6. Continue signals the preload host, which restarts the video from the beginning, adopts the Playnite process, and keeps the overlay visible while tracking readiness.

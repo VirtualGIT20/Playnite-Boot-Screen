@@ -217,6 +217,81 @@ function Resolve-VideoEndBehavior {
     return 'ready'
 }
 
+function Resolve-VideoPlaybackPath {
+    param(
+        [Parameter(Mandatory = $true)]
+        $Config,
+
+        [Parameter(Mandatory = $true)]
+        [string]$BaseDirectory
+    )
+
+    $fallbackPath = Resolve-ConfiguredPath -Path ([string](Get-ConfigValue -Config $Config -Name 'videoPath' -DefaultValue '.\media\boot-4k60.mp4')) -BaseDirectory $BaseDirectory
+    $configuredMode = [string](Get-ConfigValue -Config $Config -Name 'videoSelectionMode' -DefaultValue '')
+    if ([string]::IsNullOrWhiteSpace($configuredMode)) {
+        return $fallbackPath
+    }
+
+    $selectionMode = $configuredMode.Trim().ToLowerInvariant()
+    if ($selectionMode -eq 'single') {
+        return $fallbackPath
+    }
+
+    if ($selectionMode -ne 'random') {
+        Write-Log "Invalid videoSelectionMode '$configuredMode'. Falling back to 'single'." 'WARN'
+        return $fallbackPath
+    }
+
+    $configuredPaths = Get-ConfigValue -Config $Config -Name 'videoLibraryPaths' -DefaultValue $null
+    $acceptedExtensions = @('.mp4', '.mkv', '.webm', '.avi', '.mov')
+    $availableVideos = New-Object System.Collections.Generic.List[string]
+    $configuredCount = 0
+    $skippedCount = 0
+
+    if ($null -ne $configuredPaths) {
+        foreach ($configuredPathValue in @($configuredPaths)) {
+            $configuredPath = [string]$configuredPathValue
+            if ([string]::IsNullOrWhiteSpace($configuredPath)) {
+                continue
+            }
+
+            $configuredCount++
+            try {
+                $candidatePath = Resolve-ConfiguredPath -Path $configuredPath.Trim() -BaseDirectory $BaseDirectory
+            }
+            catch {
+                $skippedCount++
+                continue
+            }
+
+            $candidateExtension = [IO.Path]::GetExtension($candidatePath).ToLowerInvariant()
+            if (($acceptedExtensions -notcontains $candidateExtension) -or
+                -not (Test-Path -LiteralPath $candidatePath -PathType Leaf)) {
+                $skippedCount++
+                continue
+            }
+
+            if (-not $availableVideos.Contains($candidatePath)) {
+                $availableVideos.Add($candidatePath)
+            }
+        }
+    }
+
+    if ($availableVideos.Count -eq 0) {
+        Write-Log "Random video selection found no available library videos (configured: $configuredCount, skipped: $skippedCount). Falling back to videoPath '$fallbackPath'." 'WARN'
+        return $fallbackPath
+    }
+
+    if ($skippedCount -gt 0) {
+        Write-Log "Random video selection skipped $skippedCount unavailable library entr$(if ($skippedCount -eq 1) { 'y' } else { 'ies' })." 'WARN'
+    }
+
+    $selectedIndex = Get-Random -Minimum 0 -Maximum $availableVideos.Count
+    $selectedPath = $availableVideos[$selectedIndex]
+    Write-Log "Random video selection chose '$selectedPath' from $($availableVideos.Count) available library video(s)."
+    return $selectedPath
+}
+
 function Find-PlayniteFullscreenExecutable {
     param(
         [Parameter(Mandatory = $true)]
@@ -480,8 +555,8 @@ $streamingSettings = [PSCustomObject]@{
 if ($usingLegacyStreamingSection) {
     Write-Log 'Legacy config section vibepollo detected. It is supported for compatibility; save settings in the extension to migrate to streaming.' 'WARN'
 }
-if ($configVersion -gt 3) {
-    Write-Log "Config version $configVersion is newer than the supported version 3. Unknown options will be ignored." 'WARN'
+if ($configVersion -gt 4) {
+    Write-Log "Config version $configVersion is newer than the supported version 4. Unknown options will be ignored." 'WARN'
 }
 
 # =============================================================================
@@ -1449,7 +1524,7 @@ public static class PlayniteBootNative
         PlayniteExecutable = [string](Get-ConfigValue -Config $config -Name 'playniteExecutable' -DefaultValue 'auto')
         PlayniteConfigurationPath = [string](Get-ConfigValue -Config $config -Name 'playniteConfigurationPath' -DefaultValue '')
         LaunchArguments = [string](Get-ConfigValue -Config $config -Name 'launchArguments' -DefaultValue '--hidesplashscreen')
-        VideoPath = $(Resolve-ConfiguredPath -Path ([string](Get-ConfigValue -Config $config -Name 'videoPath' -DefaultValue '.\media\boot-4k60.mp4')) -BaseDirectory $baseDirectory)
+        VideoPath = Resolve-VideoPlaybackPath -Config $config -BaseDirectory $baseDirectory
         Monitor = [string](Get-ConfigValue -Config $config -Name 'monitor' -DefaultValue 'playnite')
         MonitorFallback = [string](Get-ConfigValue -Config $config -Name 'monitorFallback' -DefaultValue 'primary')
         VideoStretch = [string](Get-ConfigValue -Config $config -Name 'videoStretch' -DefaultValue 'UniformToFill')

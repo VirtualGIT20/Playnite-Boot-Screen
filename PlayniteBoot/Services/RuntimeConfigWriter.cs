@@ -1,5 +1,6 @@
 using PlayniteBoot.Models;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -9,7 +10,7 @@ namespace PlayniteBoot.Services
 {
     public class RuntimeConfigWriter
     {
-        public const int CurrentConfigVersion = 3;
+        public const int CurrentConfigVersion = 4;
 
         private readonly RuntimePaths paths;
         private readonly string playniteConfigurationPath;
@@ -26,18 +27,45 @@ namespace PlayniteBoot.Services
             this.videoCompatibility = videoCompatibility ?? throw new ArgumentNullException(nameof(videoCompatibility));
         }
 
-        public VideoCompatibilityResult Write(PlayniteBootSettingsData settings)
+        public IReadOnlyList<VideoCompatibilityResult> Write(PlayniteBootSettingsData settings)
         {
             Directory.CreateDirectory(paths.RuntimeDirectory);
             Directory.CreateDirectory(paths.MediaDirectory);
             Directory.CreateDirectory(paths.LogsDirectory);
 
+            var videoSelectionMode = VideoSelectionModes.Normalize(settings.VideoSelectionMode);
             var sourceVideoPath = string.IsNullOrWhiteSpace(settings.VideoPath)
                 ? Path.GetFullPath(paths.DefaultVideoPath)
                 : Path.GetFullPath(settings.VideoPath);
-            var compatibilityResult = videoCompatibility.Resolve(sourceVideoPath);
-            var videoPath = NormalizeVideoPath(compatibilityResult.PlaybackPath);
-            var json = BuildJson(settings, videoPath);
+            IReadOnlyList<VideoCompatibilityResult> compatibilityResults;
+            List<string> videoLibraryPaths = null;
+
+            if (string.Equals(videoSelectionMode, VideoSelectionModes.Random, StringComparison.OrdinalIgnoreCase))
+            {
+                var sourcePaths = new List<string> { sourceVideoPath };
+                var videoLibrary = new VideoLibraryService(paths);
+                foreach (var libraryVideoPath in videoLibrary.GetLibraryVideos())
+                {
+                    sourcePaths.Add(libraryVideoPath);
+                }
+
+                compatibilityResults = videoCompatibility.ResolveMany(sourcePaths);
+                videoLibraryPaths = new List<string>();
+                for (var index = 1; index < compatibilityResults.Count; index++)
+                {
+                    videoLibraryPaths.Add(NormalizeVideoPath(compatibilityResults[index].PlaybackPath));
+                }
+            }
+            else
+            {
+                compatibilityResults = new List<VideoCompatibilityResult>
+                {
+                    videoCompatibility.Resolve(sourceVideoPath)
+                };
+            }
+
+            var videoPath = NormalizeVideoPath(compatibilityResults[0].PlaybackPath);
+            var json = BuildJson(settings, videoSelectionMode, videoPath, videoLibraryPaths);
             var tempPath = paths.ConfigPath + ".tmp";
             var backupPath = paths.ConfigPath + ".bak";
 
@@ -61,7 +89,7 @@ namespace PlayniteBoot.Services
                 File.Move(tempPath, paths.ConfigPath);
             }
 
-            return compatibilityResult;
+            return compatibilityResults;
         }
 
         private string NormalizeVideoPath(string playbackPath)
@@ -84,7 +112,11 @@ namespace PlayniteBoot.Services
             return fullPath;
         }
 
-        private string BuildJson(PlayniteBootSettingsData s, string videoPath)
+        private string BuildJson(
+            PlayniteBootSettingsData s,
+            string videoSelectionMode,
+            string videoPath,
+            IReadOnlyList<string> videoLibraryPaths)
         {
             var streaming = s.Streaming ?? new StreamingSettings();
             var volume = Math.Max(0.0, Math.Min(1.0, s.Volume));
@@ -94,7 +126,12 @@ namespace PlayniteBoot.Services
             Append(b, "playniteExecutable", s.PlayniteExecutable, true);
             Append(b, "playniteConfigurationPath", playniteConfigurationPath, true);
             Append(b, "launchArguments", s.LaunchArguments, true);
+            Append(b, "videoSelectionMode", videoSelectionMode, true);
             Append(b, "videoPath", videoPath, true);
+            if (videoLibraryPaths != null)
+            {
+                Append(b, "videoLibraryPaths", videoLibraryPaths, true);
+            }
             Append(b, "monitor", s.Monitor, true);
             Append(b, "monitorFallback", s.MonitorFallback, true);
             Append(b, "videoStretch", s.VideoStretch, true);
@@ -133,6 +170,13 @@ namespace PlayniteBoot.Services
         {
             b.Append(' ', indent).Append('"').Append(name).Append("\": ")
                 .Append(serializer.Serialize(value ?? string.Empty));
+            b.AppendLine(comma ? "," : string.Empty);
+        }
+
+        private void Append(StringBuilder b, string name, IReadOnlyList<string> values, bool comma, int indent = 2)
+        {
+            b.Append(' ', indent).Append('"').Append(name).Append("\": ")
+                .Append(serializer.Serialize(values));
             b.AppendLine(comma ? "," : string.Empty);
         }
 
